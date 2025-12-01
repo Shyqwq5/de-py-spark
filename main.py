@@ -32,12 +32,41 @@ df.show(5)
 
 number_of_rows = df.count()
 print(f'There are {number_of_rows} rows')
-penguin_species = df.select(df.species).distinct().show()
-replaced_df = df.na.replace('NA', '0',"flipper_length_mm")
-replaced_df.withColumn("flipper_length_mm",replaced_df.flipper_length_mm.cast('int'))
-replaced_df.agg({"flipper_length_mm":"avg"}).show()
+df.select(df.species).distinct().show()
+# replaced_df = df.na.replace('NA', 'Null',"flipper_length_mm")
+df = df.withColumn("flipper_length_mm",df.flipper_length_mm.try_cast('int'))
+df.agg({"flipper_length_mm":"avg"}).show()
+df = df.withColumn("body_mass_g",df.body_mass_g.try_cast('int'))
+
+df.createOrReplaceTempView("penguins")
+spark.sql("SELECT species, round(avg(body_mass_g),2) as avg_body_mass_g FROM penguins GROUP BY species;").show()
 
 
+df_filtered = df.filter((df.sex.isNull() ) |(df.body_mass_g.isNull()))
+df_filtered.show()
+print(df_filtered.count())
+
+
+
+df = df.withColumn("flipper_length_mm",df.flipper_length_mm.try_cast('double'))
+df = df.withColumn("bill_depth_mm",df.bill_depth_mm.try_cast('double'))
+df = df.withColumn("bill_length_mm",df.bill_length_mm.try_cast('double'))
+df = df.withColumn("body_mass_g",df.body_mass_g.try_cast('double'))
+df.show(5)
+df = df.na.drop()
+df.show(5)
+
+
+
+def get_species(species:str):
+    return df.filter(df.species == species)
+
+
+
+df = df.withColumn("bill_ratio",F.round(F.col('flipper_length_mm')/F.col('bill_depth_mm'),2))
+df.groupBy(df.species).agg(F.avg(df.body_mass_g),F.avg(df.flipper_length_mm)).orderBy([2, 3], ascending=[False, False]).show()
+
+df.groupBy('island').agg(F.count('*')).show()
 
 spark.stop()
 
